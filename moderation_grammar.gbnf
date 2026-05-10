@@ -1,0 +1,4 @@
+root ::= "{" "\"status\"" ":" ws status "," ws "\"confidence\"" ":" ws confidence "}"
+status ::= "\"safe\"" | "\"toxic\""
+confidence ::= "0." [0-9] [0-9] [0-9] | "1.000"
+ws ::= " "

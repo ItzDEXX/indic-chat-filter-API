@@ -1,0 +1,70 @@
+Got it. Ripping out the Quilt-1M and medical dataset comparisons. We will keep this strictly focused on the pure engineering and throughput of the chat firewall.
+
+Here is the cleaned-up, highly focused PRD:
+
+---
+
+# Product Requirements Document (PRD)
+
+**Project Name:** Indic Chat Firewall (Sovereign MoE Edge API)
+**Author:** Arvind Dhavala (Incoming Model Inferencing Engineer)
+**Date:** May 2026
+**Status:** Ready for Prototyping
+
+## 1. Executive Summary
+
+Indian social, gaming, and e-commerce platforms process millions of concurrent messages in Hindi, Hinglish, and regional languages. Standard dense Large Language Models fail at this task: western models lack the native Indic tokenizers (driving up compute costs), and massive dense models are too slow for real-time chat moderation.
+
+This project delivers a hyper-optimized microservice that ingests raw, code-switched Indic text and instantly classifies it (Safe/Toxic). By utilizing the `sarvam-30b` Mixture-of-Experts (MoE) model and heavy GGUF quantization, the architecture achieves the reasoning capabilities of a 32-billion parameter model while only executing 2.4-billion active parameters per token, enabling extreme throughput on edge and commodity hardware.
+
+## 2. Strategic Alignment
+
+This architecture demonstrates mastery over the latest paradigm in model deployment: Sparse MoE inference and extreme quantization. While complex academic architectures and massive multi-agent pipelines prioritize reasoning depth, this infrastructure focuses purely on **Sparse Activation, Memory Bandwidth, and Real-Time Throughput**. It proves the ability to take bleeding-edge intellectual property and engineer it into a commercially viable, high-concurrency API.
+
+## 3. System Architecture & Pipeline
+
+The system fundamentally shifts the bottleneck from raw compute to memory capacity by utilizing a quantized MoE architecture.
+
+**The Pipeline:**
+
+1. **Model Acquisition:** `sarvamai/sarvam-30b-q4-gguf` (4-bit quantized GGUF format).
+2. **Execution Engine (Local/Edge):** `llama.cpp` server, specifically compiled to utilize Apple Silicon's Metal Performance Shaders (MPS) to exploit unified memory.
+3. **Execution Engine (Cloud Alternative):** `vLLM` utilizing the `sarvam-30b-fp8` weights with MoE tensor parallelism enabled.
+4. **Gateway Layer:** A lightweight Python FastAPI client to handle incoming HTTP requests, enforce JSON schemas, and route payloads to the inference engine.
+
+## 4. Hardware Constraints (Prototyping Environment)
+
+* **Target Hardware:** Apple Silicon M-Series (Unified Memory Architecture) for local edge deployment, scaling to Nvidia T4/L4 for cloud parity.
+* **Memory Management:** The 32B model, when quantized to Q4_K_M, requires approximately 18GB to 20GB of RAM. The unified memory architecture will load the full MoE weight matrix, but the Metal compute cores will only execute the 2.4B active parameters per token, drastically reducing thermal throttling and energy consumption.
+
+## 5. Functional Requirements
+
+### 5.1 The Inference Engine (`llama.cpp` / `vLLM`)
+
+* Must successfully load the GGUF/FP8 weights into VRAM/Unified Memory.
+* Must utilize the native Sarvam Indic tokenizer to ensure Hinglish strings are not fragmented into excessive sub-words.
+* Must enforce a strict JSON grammar output (`{"status": "safe" | "toxic", "confidence": float}`) to prevent downstream application crashes.
+
+### 5.2 The Client Gateway (FastAPI)
+
+* Expose a public HTTP endpoint: `POST /moderate`.
+* Accept JSON payload: `{"text": "user message here", "language": "hi-en"}`.
+* Strip whitespace, handle encoding, forward to the local inference server, and return the structured classification along with inference latency metrics.
+
+## 6. Testing & Benchmarking Strategy
+
+A system is not production-ready until it survives a stress test. A dedicated Python benchmarking script utilizing `asyncio` and `aiohttp` will simulate heavy network traffic characteristic of a live chatroom.
+
+**The Test Phases:**
+
+1. **The Native Tokenizer Verification:** Pass a list of complex Hinglish and raw Devanagari strings through the API. Verify that the token count is significantly lower than when passed through a standard Llama-3 tokenizer.
+2. **The MoE Latency Baseline:** Send single requests sequentially. Record the Time To First Token (TTFT). It must mirror the speed of a standard 2B dense model.
+3. **The Concurrency Stress Test:** Fire 500 asynchronous requests at the FastAPI gateway. Measure how the underlying engine handles the queue and concurrent MoE routing.
+
+## 7. Success Metrics (KPIs)
+
+To declare this Proof of Work successful, the benchmarking script must mathematically prove the following:
+
+* **Active Compute Efficiency:** The pipeline must process requests at a tokens-per-second (TPS) rate comparable to a dense 2B/3B model, despite loading 32B parameters into memory.
+* **Format Adherence:** 100% of the API responses must be valid, parsable JSON without model hallucinations or conversational preamble.
+* **Throughput Stability:** Zero Out-Of-Memory (OOM) crashes during the asynchronous barrage test, proving the memory management of the MoE engine is stable under load.
